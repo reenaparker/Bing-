@@ -19,16 +19,13 @@ h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.02em;margi
 h1:focus{outline:none}
 .sub{margin:0 0 clamp(20px,4vw,36px);color:var(--muted);font-size:1.1rem}
 .answers{display:flex;flex-wrap:wrap;gap:12px}
-.pic{width:min(100%,560px);aspect-ratio:16/9;background:var(--stage);border-radius:16px;overflow:hidden;margin:0 0 clamp(20px,4vw,28px)}
-.pic img{width:100%;height:100%;display:block;object-fit:contain}
 .stage{aspect-ratio:16/9;background:var(--stage);border-radius:16px;overflow:hidden;position:relative}
-video{width:100%;height:100%;display:block;object-fit:contain;background:var(--stage)}
+.stage iframe{width:100%;height:100%;border:0;display:block}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:var(--stage-ink)}
 .empty p{margin:0;max-width:44ch;opacity:.85}
 .btn{display:inline-block;border:0;background:var(--accent);color:#1B2340;font:inherit;font-weight:700;padding:.7em 1.3em;border-radius:999px;cursor:pointer}
 .btn:hover{filter:brightness(1.06)}
-input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -43,7 +40,6 @@ input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outli
   <section id="ask" hidden>
     <h1 id="q" tabindex="-1"></h1>
     <p class="sub" id="count"></p>
-    <div class="pic" id="pic" hidden><img id="picImg" alt=""></div>
     <div class="answers" id="answers"></div>
   </section>
 
@@ -52,7 +48,7 @@ input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outli
     <p class="sub">Spela så får du se :&gt;</p>
 
     <div class="stage">
-      <video id="v" src="ming.mp4" controls playsinline preload="metadata"></video>
+      <iframe id="yt" hidden title="Video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="empty" id="empty" hidden>
         <p id="msg" hidden>Videon kunde inte spelas upp.</p>
       </div>
@@ -64,22 +60,20 @@ input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outli
 <script>
 
 const QUESTIONS = [
-  { q: 'Är du redo?',                    a: ['Ja!', 'Bingis...'],                      img: 'pic1.jpg', alt: 'David med choklad' },
+  { q: 'Är du redo?',                    a: ['Ja!', 'Bingis...'] },
   { q: 'Vad tror du det här är?',               a: ['Hmm', 'Bingis du är lurig..', 'Kanske det är... gott??']},
   { q: 'Hur mycket vill du se det här?', a: ['Jättemycket', 'Jättejättemycket']}
 ];
+
+/* Klistra in din YouTube-länk mellan citattecknen,
+   t.ex. 'https://youtu.be/xxxxxxxxxxx' */
+const YOUTUBE_LINK = 'https://youtu.be/8NWQNAMArVw';
 
 const sections = ['intro', 'ask', 'watch'];
 const qEl = document.getElementById('q');
 const countEl = document.getElementById('count');
 const answersEl = document.getElementById('answers');
-const picEl = document.getElementById('pic');
-const picImg = document.getElementById('picImg');
 let i = 0;
-
-picImg.addEventListener('error', () => {
-  console.log('Bilden kunde inte laddas:', picImg.src);
-});
 
 function show(name) {
   sections.forEach(id => { document.getElementById(id).hidden = id !== name; });
@@ -89,14 +83,6 @@ function show(name) {
 function renderQuestion() {
   qEl.textContent = QUESTIONS[i].q;
   countEl.textContent = 'Fråga ' + (i + 1) + ' av ' + QUESTIONS.length;
-  if (QUESTIONS[i].img) {
-    picImg.hidden = false;
-    picImg.alt = QUESTIONS[i].alt || '';
-    picImg.src = './' + QUESTIONS[i].img;
-    picEl.hidden = false;
-  } else {
-    picEl.hidden = true;
-  }
   answersEl.replaceChildren(...QUESTIONS[i].a.map(text => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -124,17 +110,33 @@ document.getElementById('start').addEventListener('click', () => {
 });
 
 /* Video */
-const v = document.getElementById('v');
+const yt = document.getElementById('yt');
 const empty = document.getElementById('empty');
 const msg = document.getElementById('msg');
 
-function showEmpty() {
-  v.hidden = true;
-  empty.hidden = false;
+function youtubeId(link) {
+  try {
+    const u = new URL(link.trim());
+    const host = u.hostname.replace(/^www\./, '');
+    if (host === 'youtu.be') return u.pathname.slice(1).split('/')[0] || null;
+    if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+      if (u.pathname === '/watch') return u.searchParams.get('v');
+      const m = u.pathname.match(/^\/(?:embed|shorts|live|v)\/([\w-]{6,})/);
+      if (m) return m[1];
+    }
+  } catch (e) {}
+  return null;
 }
 
-v.addEventListener('error', showEmpty);
-if (v.error) showEmpty();
+const ytId = YOUTUBE_LINK ? youtubeId(YOUTUBE_LINK) : null;
+if (ytId) {
+  yt.src = 'https://www.youtube-nocookie.com/embed/' + ytId;
+  yt.hidden = false;
+} else {
+  empty.hidden = false;
+  msg.hidden = false;
+  if (YOUTUBE_LINK) console.warn('Kunde inte tolka YouTube-länken:', YOUTUBE_LINK);
+}
 
 </script>
 </body>
