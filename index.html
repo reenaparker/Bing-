@@ -19,6 +19,8 @@ h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.02em;margi
 h1:focus{outline:none}
 .sub{margin:0 0 clamp(20px,4vw,36px);color:var(--muted);font-size:1.1rem}
 .answers{display:flex;flex-wrap:wrap;gap:12px}
+.pic{width:min(100%,560px);aspect-ratio:16/9;background:var(--stage);border-radius:16px;overflow:hidden;margin:0 0 clamp(20px,4vw,28px)}
+.pic img{width:100%;height:100%;display:block;object-fit:contain}
 .stage{aspect-ratio:16/9;background:var(--stage);border-radius:16px;overflow:hidden;position:relative}
 video{width:100%;height:100%;display:block;object-fit:contain;background:var(--stage)}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:var(--stage-ink)}
@@ -41,6 +43,7 @@ input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outli
   <section id="ask" hidden>
     <h1 id="q" tabindex="-1"></h1>
     <p class="sub" id="count"></p>
+    <div class="pic" id="pic" hidden><img id="picImg" alt=""></div>
     <div class="answers" id="answers"></div>
   </section>
 
@@ -49,14 +52,9 @@ input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outli
     <p class="sub">Spela så får du se :&gt;</p>
 
     <div class="stage">
-      <video id="v" src="video.mp4" controls playsinline preload="metadata"></video>
-
+      <video id="v" src="ming.mp4" controls playsinline preload="metadata"></video>
       <div class="empty" id="empty" hidden>
-        <p id="msg" hidden>This file can’t play here. Try an .mp4.</p>
-        <label>
-          <input type="file" id="pick" accept="video/*">
-          <span class="btn">Choose video</span>
-        </label>
+        <p id="msg" hidden>Videon kunde inte spelas upp.</p>
       </div>
     </div>
   </section>
@@ -64,18 +62,24 @@ input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outli
 </main>
 
 <script>
-/* Change the questions and answers here */
+
 const QUESTIONS = [
-  { q: 'Är du redo?',                    a: ['Ja!', 'Typ'] },
-  { q: 'Hur mår du idag?',               a: ['Bra', 'Okej', 'Trött'] },
-  { q: 'Hur mycket vill du se det här?', a: ['Jättemycket', 'Jättejättemycket'] }
+  { q: 'Är du redo?',                    a: ['Ja!', 'Bingis...'],                      img: 'pic1.jpg', alt: 'David med choklad' },
+  { q: 'Vad tror du det här är?',               a: ['Hmm', 'Bingis du är lurig..', 'Kanske det är... gott??']},
+  { q: 'Hur mycket vill du se det här?', a: ['Jättemycket', 'Jättejättemycket']}
 ];
 
 const sections = ['intro', 'ask', 'watch'];
 const qEl = document.getElementById('q');
 const countEl = document.getElementById('count');
 const answersEl = document.getElementById('answers');
+const picEl = document.getElementById('pic');
+const picImg = document.getElementById('picImg');
 let i = 0;
+
+picImg.addEventListener('error', () => {
+  console.log('Bilden kunde inte laddas:', picImg.src);
+});
 
 function show(name) {
   sections.forEach(id => { document.getElementById(id).hidden = id !== name; });
@@ -85,6 +89,14 @@ function show(name) {
 function renderQuestion() {
   qEl.textContent = QUESTIONS[i].q;
   countEl.textContent = 'Fråga ' + (i + 1) + ' av ' + QUESTIONS.length;
+  if (QUESTIONS[i].img) {
+    picImg.hidden = false;
+    picImg.alt = QUESTIONS[i].alt || '';
+    picImg.src = './' + QUESTIONS[i].img;
+    picEl.hidden = false;
+  } else {
+    picEl.hidden = true;
+  }
   answersEl.replaceChildren(...QUESTIONS[i].a.map(text => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -114,28 +126,16 @@ document.getElementById('start').addEventListener('click', () => {
 /* Video */
 const v = document.getElementById('v');
 const empty = document.getElementById('empty');
-const pick = document.getElementById('pick');
 const msg = document.getElementById('msg');
-let picked = false;
 
 function showEmpty() {
   v.hidden = true;
   empty.hidden = false;
-  msg.hidden = !picked;
 }
 
 v.addEventListener('error', showEmpty);
 if (v.error) showEmpty();
 
-pick.addEventListener('change', () => {
-  const file = pick.files[0];
-  if (!file) return;
-  picked = true;
-  v.hidden = false;
-  empty.hidden = true;
-  v.src = URL.createObjectURL(file);
-  v.load();
-});
 </script>
 </body>
 </html>
