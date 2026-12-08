@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F0FA;--ink:#401b2d;--muted:#855b66;--stage:#401b2f;--stage-ink:#F3F0FA;--accent:#ff99cf;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#331425;--ink:#F3F0FA;--muted:#d0a5b6;--stage:#200b16;--stage-ink:#F3F0FA;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;min-height:100vh;display:flex;justify-content:center;padding:clamp(20px,5vw,64px)}
+main{width:100%;max-width:960px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 .4rem;font-weight:700}
+h1:focus{outline:none}
+.sub{margin:0 0 clamp(20px,4vw,36px);color:var(--muted);font-size:1.1rem}
+.answers{display:flex;flex-wrap:wrap;gap:12px}
+.stage{aspect-ratio:16/9;background:var(--stage);border-radius:16px;overflow:hidden;position:relative}
+video{width:100%;height:100%;display:block;object-fit:contain;background:var(--stage)}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:var(--stage-ink)}
+.empty p{margin:0;max-width:44ch;opacity:.85}
+.btn{display:inline-block;border:0;background:var(--accent);color:#1B2340;font:inherit;font-weight:700;padding:.7em 1.3em;border-radius:999px;cursor:pointer}
+.btn:hover{filter:brightness(1.06)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+.btn,.btn:focus-visible,video:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+
+  <section id="intro">
+    <h1 tabindex="-1">Bing &lt;3</h1>
+    <p class="sub">Några snabba frågor innan du får se :&gt;</p>
+    <button class="btn" id="start" type="button">Kör</button>
+  </section>
+
+  <section id="ask" hidden>
+    <h1 id="q" tabindex="-1"></h1>
+    <p class="sub" id="count"></p>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <section id="watch" hidden>
+    <h1 tabindex="-1">Bing &lt;3</h1>
+    <p class="sub">Spela så får du se :&gt;</p>
+
+    <div class="stage">
+      <video id="v" src="video.mp4" controls playsinline preload="metadata"></video>
+
+      <div class="empty" id="empty" hidden>
+        <p id="msg" hidden>This file can’t play here. Try an .mp4.</p>
+        <label>
+          <input type="file" id="pick" accept="video/*">
+          <span class="btn">Choose video</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* Change the questions and answers here */
+const QUESTIONS = [
+  { q: 'Är du redo?',                    a: ['Ja!', 'Typ'] },
+  { q: 'Hur mår du idag?',               a: ['Bra', 'Okej', 'Trött'] },
+  { q: 'Hur mycket vill du se det här?', a: ['Jättemycket', 'Jättejättemycket'] }
+];
+
+const sections = ['intro', 'ask', 'watch'];
+const qEl = document.getElementById('q');
+const countEl = document.getElementById('count');
+const answersEl = document.getElementById('answers');
+let i = 0;
+
+function show(name) {
+  sections.forEach(id => { document.getElementById(id).hidden = id !== name; });
+  document.querySelector('#' + name + ' h1').focus();
+}
+
+function renderQuestion() {
+  qEl.textContent = QUESTIONS[i].q;
+  countEl.textContent = 'Fråga ' + (i + 1) + ' av ' + QUESTIONS.length;
+  answersEl.replaceChildren(...QUESTIONS[i].a.map(text => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn';
+    b.textContent = text;
+    b.addEventListener('click', next);
+    return b;
+  }));
+}
+
+function next() {
+  i++;
+  if (i < QUESTIONS.length) {
+    renderQuestion();
+    qEl.focus();
+  } else {
+    show('watch');
+  }
+}
+
+document.getElementById('start').addEventListener('click', () => {
+  i = 0;
+  renderQuestion();
+  show('ask');
+});
+
+/* Video */
+const v = document.getElementById('v');
+const empty = document.getElementById('empty');
+const pick = document.getElementById('pick');
+const msg = document.getElementById('msg');
+let picked = false;
+
+function showEmpty() {
+  v.hidden = true;
+  empty.hidden = false;
+  msg.hidden = !picked;
+}
+
+v.addEventListener('error', showEmpty);
+if (v.error) showEmpty();
+
+pick.addEventListener('change', () => {
+  const file = pick.files[0];
+  if (!file) return;
+  picked = true;
+  v.hidden = false;
+  empty.hidden = true;
+  v.src = URL.createObjectURL(file);
+  v.load();
+});
+</script>
+</body>
+</html>
